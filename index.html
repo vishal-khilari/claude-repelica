@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Claude</title>
+    <style>
+      :root {
+        --always-black: 0 0% 0%;
+        --bg-000: #ffffff;
+        --bg-200: #f5f5f5;
+        --bg-300: #e8e8e8;
+        --text-400: #9b9b9b;
+        --text-500: #6b6b6b;
+        --border-200: #e5e5e5;
+        --border-300: #d4d4d4;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
+          "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+          sans-serif;
+        background-color: #2c2c2c;
+        color: #e5e5e5;
+        height: 100vh;
+        display: flex;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 48px;
+        background-color: #1f1f1f;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 12px 0;
+        border-right: 1px solid #3a3a3a;
+      }
+
+      .sidebar-icon {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 8px 0;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        color: #9b9b9b;
+      }
+
+      .sidebar-icon:hover {
+        background-color: #3a3a3a;
+        color: #e5e5e5;
+      }
+
+      .sidebar-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .sidebar-bottom {
+        margin-top: auto;
+      }
+
+      .user-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: #4a4a4a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      /* Main content */
+      .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Chat container */
+      .chat-container {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 20px 20px;
+      }
+
+      /* Welcome screen */
+      .welcome-screen {
+        max-width: 720px;
+        width: 100%;
+        margin: auto;
+        text-align: center;
+      }
+
+      .plan-badges {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 24px;
+      }
+
+      .plan-badge {
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        background-color: #3a3a3a;
+        color: #9b9b9b;
+      }
+
+      .welcome-title {
+        font-size: 32px;
+        font-weight: 400;
+        color: #e5e5e5;
+        margin-bottom: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .claude-icon {
+        width: 32px;
+        height: 32px;
+        color: #d97706;
+      }
+
+      /* Quick actions */
+      .quick-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+      }
+
+      .quick-action-btn {
+        padding: 8px 16px;
+        border-radius: 20px;
+        background-color: #3a3a3a;
+        border: 1px solid #4a4a4a;
+        color: #e5e5e5;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .quick-action-btn:hover {
+        background-color: #4a4a4a;
+        border-color: #5a5a5a;
+      }
+
+      /* Input container - positioned at bottom */
+      .input-wrapper {
+        width: 100%;
+        max-width: 768px;
+        margin: 0 auto;
+        padding: 0 16px 24px;
+      }
+
+      .input-container {
+        box-sizing: content-box;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-000);
+        margin: 0;
+        border-radius: 20px;
+        cursor: text;
+        position: relative;
+        z-index: 1;
+        border: 1px solid transparent;
+        box-shadow:
+          0 0.25rem 1.25rem hsl(var(--always-black) / 3.5%),
+          0 0 0 0.5px hsla(var(--border-300) / 0.15);
+        transition: all 0.2s;
+      }
+
+      .input-container:hover {
+        box-shadow:
+          0 0.25rem 1.25rem hsl(var(--always-black) / 3.5%),
+          0 0 0 0.5px hsla(var(--border-200) / 0.3);
+      }
+
+      .input-container:focus-within {
+        box-shadow:
+          0 0.25rem 1.25rem hsl(var(--always-black) / 7.5%),
+          0 0 0 0.5px hsla(var(--border-200) / 0.3);
+      }
+
+      .input-inner {
+        display: flex;
+        flex-direction: column;
+        margin: 14px;
+        gap: 12px;
+      }
+
+      .input-field-wrapper {
+        position: relative;
+      }
+
+      .input-field {
+        width: 100%;
+        overflow-y: auto;
+        max-height: 384px;
+        min-height: 48px;
+        padding-left: 6px;
+        padding-top: 6px;
+        font-size: 15px;
+        line-height: 1.5;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: #191919;
+        font-family: inherit;
+        resize: none;
+      }
+
+      .input-placeholder {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        padding-left: 6px;
+        padding-top: 5px;
+      }
+
+      .input-placeholder span {
+        display: block;
+        color: var(--text-500);
+        transition: opacity 0.2s;
+      }
+
+      .input-field:focus + .input-placeholder span,
+      .input-field:not(:empty) + .input-placeholder span {
+        opacity: 0;
+      }
+
+      /* Bottom controls */
+      .bottom-controls {
+        position: relative;
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        align-items: center;
+      }
+
+      .controls-left {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 4px;
+      }
+
+      .icon-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        flex-shrink: 0;
+        border: none;
+        background: transparent;
+        transition: all 0.3s cubic-bezier(0.165, 0.85, 0.45, 1);
+        height: 32px;
+        width: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        color: #666;
+        margin-left: 2px;
+      }
+
+      .icon-button:hover {
+        background-color: var(--bg-200);
+      }
+
+      .icon-button:active {
+        transform: scale(0.95);
+      }
+
+      .controls-right {
+        transition: all 0.2s ease-out;
+      }
+
+      .model-selector {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        transition: all 0.3s cubic-bezier(0.165, 0.85, 0.45, 1);
+        height: 32px;
+        border-radius: 6px;
+        padding: 0 12px 0 10px;
+        cursor: pointer;
+        gap: 4px;
+        font-size: 14px;
+        color: #666;
+        white-space: nowrap;
+      }
+
+      .model-selector:hover {
+        background-color: var(--bg-200);
+      }
+
+      .send-button-wrapper {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        width: 32px;
+        z-index: 10;
+        justify-content: flex-end;
+      }
+
+      .send-button {
+        height: 32px;
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 500;
+        transition: all 0.2s;
+        padding: 0 6px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        color: #666;
+      }
+
+      .send-button:hover {
+        background-color: var(--bg-300);
+      }
+
+      .send-icon {
+        height: 20px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+      }
+
+      /* Messages */
+      .messages-container {
+        max-width: 768px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .message {
+        margin-bottom: 24px;
+        animation: fadeIn 0.3s ease-in;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .message-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .message-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .user-message-avatar {
+        background-color: #6366f1;
+        color: white;
+      }
+
+      .ai-message-avatar {
+        background-color: #d97706;
+        color: white;
+      }
+
+      .message-name {
+        font-weight: 500;
+        font-size: 14px;
+        color: #e5e5e5;
+      }
+
+      .message-content {
+        padding: 16px;
+        border-radius: 12px;
+        line-height: 1.6;
+        margin-left: 36px;
+      }
+
+      .user-message .message-content {
+        background-color: #3a3a3a;
+        color: #e5e5e5;
+      }
+
+      .ai-message .message-content {
+        background-color: #2c2c2c;
+        color: #e5e5e5;
+        border: 1px solid #3a3a3a;
+      }
+
+      /* Scrollbar */
+      .chat-container::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .chat-container::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .chat-container::-webkit-scrollbar-thumb {
+        background: #4a4a4a;
+        border-radius: 4px;
+      }
+
+      .chat-container::-webkit-scrollbar-thumb:hover {
+        background: #5a5a5a;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+          <polyline points="17 2 12 7 7 2"></polyline>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 1v6m0 6v6"></path>
+          <path
+            d="m5.64 5.64 4.24 4.24m4.24 4.24 4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24 4.24-4.24"
+          ></path>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="user-avatar">V</div>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="main-content">
+      <div class="chat-container" id="chatContainer">
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="plan-badges">
+            <span class="plan-badge">Free plan</span>
+            <span class="plan-badge">Upgrade</span>
+          </div>
+
+          <h1 class="welcome-title">
+            <svg class="claude-icon" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L2 7L12 12L22 7L12 2Z"></path>
+              <path d="M2 17L12 22L22 17"></path>
+              <path d="M2 12L12 17L22 12"></path>
+            </svg>
+            Back at it, Vishal
+          </h1>
+
+          <div class="quick-actions">
+            <button class="quick-action-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+              Code
+            </button>
+            <button class="quick-action-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+                <circle cx="11" cy="11" r="2"></circle>
+              </svg>
+              Create
+            </button>
+            <button class="quick-action-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 20h9"></path>
+                <path
+                  d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+                ></path>
+              </svg>
+              Write
+            </button>
+            <button class="quick-action-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+              Learn
+            </button>
+            <button class="quick-action-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                ></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+              </svg>
+              Life stuff
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="messages-container"
+          id="messagesContainer"
+          style="display: none"
+        >
+          <!-- Messages will be inserted here -->
+        </div>
+      </div>
+
+      <!-- Input box at bottom -->
+      <div class="input-wrapper">
+        <div class="input-container">
+          <div class="input-inner">
+            <div class="input-field-wrapper">
+              <div
+                contenteditable="true"
+                role="textbox"
+                id="messageInput"
+                class="input-field"
+                data-placeholder="How can I help you today?"
+                aria-label="Write your prompt to Claude"
+              ></div>
+              <div class="input-placeholder">
+                <span id="placeholderText">How can I help you today?</span>
+              </div>
+            </div>
+
+            <div class="bottom-controls">
+              <div class="controls-left">
+                <button class="icon-button" title="Add attachment">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M10 3C10.2761 3 10.5 3.22386 10.5 3.5V9.5H16.5L16.6006 9.50977C16.8286 9.55629 17 9.75829 17 10C17 10.2417 16.8286 10.4437 16.6006 10.4902L16.5 10.5H10.5V16.5C10.5 16.7761 10.2761 17 10 17C9.72386 17 9.5 16.7761 9.5 16.5V10.5H3.5C3.22386 10.5 3 10.2761 3 10C3 9.72386 3.22386 9.5 3.5 9.5H9.5V3.5C9.5 3.22386 9.72386 3 10 3Z"
+                    ></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="controls-right">
+                <button class="model-selector">
+                  <span>Sonnet 4.5</span>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M14.128 7.16482C14.3126 6.95983 14.6298 6.94336 14.835 7.12771C15.0402 7.31242 15.0567 7.62952 14.8721 7.83477L10.372 12.835L10.2939 12.9053C10.2093 12.9667 10.1063 13 9.99995 13C9.85833 12.9999 9.72264 12.9402 9.62788 12.835L5.12778 7.83477L5.0682 7.75273C4.95072 7.55225 4.98544 7.28926 5.16489 7.12771C5.34445 6.96617 5.60969 6.95939 5.79674 7.09744L5.87193 7.16482L9.99995 11.7519L14.128 7.16482Z"
+                    ></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="send-button-wrapper">
+                <button class="send-button" id="sendButton">
+                  <span class="send-icon">
+                    <svg width="20" height="20" viewBox="0 0 21 21" fill="none">
+                      <rect
+                        x="0"
+                        y="7.5"
+                        height="6"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                      <rect
+                        x="4"
+                        y="5.5"
+                        height="10"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                      <rect
+                        x="8"
+                        y="2.5"
+                        height="16"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                      <rect
+                        x="12"
+                        y="5.5"
+                        height="10"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                      <rect
+                        x="16"
+                        y="2.5"
+                        height="16"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                      <rect
+                        x="20"
+                        y="7.5"
+                        height="6"
+                        fill="currentColor"
+                        width="1"
+                        rx="0.5"
+                      ></rect>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const messageInput = document.getElementById("messageInput");
+      const placeholderText = document.getElementById("placeholderText");
+      const sendButton = document.getElementById("sendButton");
+      const welcomeScreen = document.getElementById("welcomeScreen");
+      const messagesContainer = document.getElementById("messagesContainer");
+      const chatContainer = document.getElementById("chatContainer");
+
+      // Handle placeholder visibility
+      messageInput.addEventListener("input", function () {
+        if (this.textContent.trim()) {
+          placeholderText.style.opacity = "0";
+        } else {
+          placeholderText.style.opacity = "1";
+        }
+      });
+
+      // Handle Enter key
+      messageInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Send button click
+      sendButton.addEventListener("click", sendMessage);
+
+      // Quick action buttons
+      document.querySelectorAll(".quick-action-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const action = this.textContent.trim();
+          messageInput.textContent = `Help me with ${action.toLowerCase()}`;
+          messageInput.focus();
+        });
+      });
+
+      function sendMessage() {
+        const message = messageInput.textContent.trim();
+        if (!message) return;
+
+        // Hide welcome screen, show messages
+        welcomeScreen.style.display = "none";
+        messagesContainer.style.display = "block";
+
+        // Add user message
+        addMessage(message, "user");
+
+        // Clear input
+        messageInput.textContent = "";
+        placeholderText.style.opacity = "1";
+
+        // Simulate AI response
+        setTimeout(() => {
+          const responses = [
+            "I'm a replica of Claude's interface! This is a demonstration of the UI design. In a real implementation, this would connect to an AI API to provide intelligent responses.",
+            "This interface closely mimics Claude's design with the dark theme, sidebar navigation, and clean input area. To make it fully functional, you'd need to integrate it with an AI service.",
+            "Great question! This UI replicates the look and feel of Claude AI. The actual AI functionality would require API integration with services like Anthropic's Claude API or similar providers.",
+          ];
+          addMessage(
+            responses[Math.floor(Math.random() * responses.length)],
+            "ai",
+          );
+        }, 1000);
+      }
+
+      function addMessage(content, type) {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `message ${type}-message`;
+
+        const isUser = type === "user";
+        const avatar = isUser ? "V" : "AI";
+        const name = isUser ? "You" : "Claude";
+        const avatarClass = isUser
+          ? "user-message-avatar"
+          : "ai-message-avatar";
+
+        messageDiv.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar ${avatarClass}">${avatar}</div>
+                    <span class="message-name">${name}</span>
+                </div>
+                <div class="message-content">${content}</div>
+            `;
+
+        messagesContainer.appendChild(messageDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+    </script>
+  </body>
+</html>
